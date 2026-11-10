@@ -1,0 +1,7 @@
+[
+  {"symbol":"AAPL","count":3774,"start":"2010-01-04","end":"2024-12-31","latestClose":254.49},
+  {"symbol":"SPY","count":3774,"start":"2010-01-04","end":"2024-12-31","latestClose":592.81},
+  {"symbol":"BTC-USD","count":3774,"start":"2010-01-04","end":"2024-12-31","latestClose":98500.00},
+  {"symbol":"MC.PA","count":3650,"start":"2010-01-04","end":"2024-12-31","latestClose":637.80},
+  {"symbol":"GC=F","count":3600,"start":"2010-01-04","end":"2024-12-31","latestClose":2650.50}
+]

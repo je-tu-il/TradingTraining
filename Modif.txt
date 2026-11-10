@@ -1,0 +1,20 @@
+Fond d'ecran plus beau
+Attente quand on avance dans le temps (car trop lent
+Petite aniomation quand on rentre dans l'ordi
+Avoir des details sur pourquoi mauvais skill score, ajouter en variable le fait de diversifier son panier, ou d'avoir louper une info evidente
+Possibilite de shorter le marche
+
+========================================================
+--- POINTS COMPRIS ET ACTIONS A MENER ---
+========================================================
+[ ] Design visuel : Remplacer le fond d'ecran par un visuel premium et moderne.
+[ ] Performance : Optimiser la generation du temps qui passe pour des transitions rapides sans attente perceptible.
+[ ] Animations : Ajouter une animation d'entree immersive lors de l'ouverture du terminal / poste de trading.
+[ ] Analyse du Skill Score : Detail pedagogique complet expliquant les erreurs de decision (manque de diversification, signal evident manque, levier excessif).
+[ ] Mecanique de trading : Ajouter la fonctionnalite de vente a decouvert (Short the market) avec gestion de position vendeuse, marge et rachat.
+
+========================================================
+--- REPONSES AUX QUESTIONS POSEES ---
+========================================================
+* Comment integrer le Shorting de maniere claire et fidele ?
+  -> Ajout d'un bouton "Vendre a decouvert (Short)" en parallele du bouton "Acheter (Long)". Le systeme simule un emprunt d'actifs a la valeur actuelle : le solde augmente si le cours s'effondre et diminue si le cours grimpe, avec un niveau de liquidation (Stop / Margin Call) pour proteger le capital d'apprentissage.

@@ -1,0 +1,319 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+
+/* ═══════════════════════════════════════
+   BASE STYLES
+═══════════════════════════════════════ */
+:root {
+  --wood-light: #c49a6c;
+  --wood-mid: #8B5E3C;
+  --wood-dark: #5c3d20;
+  --terminal-green: #00ff88;
+  --terminal-red: #ff4466;
+  --paper-bg: #f5f0e8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #0a0e17;
+  color: #e2e8f0;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════
+   SCROLLBAR STYLING
+═══════════════════════════════════════ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+/* ═══════════════════════════════════════
+   DESK SCENE
+═══════════════════════════════════════ */
+.desk-scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  background: 
+    repeating-linear-gradient(
+      88deg, 
+      transparent, 
+      transparent 1px, 
+      rgba(0,0,0,0.04) 1px, 
+      rgba(0,0,0,0.04) 2px
+    ),
+    repeating-linear-gradient(
+      2deg, 
+      transparent, 
+      transparent 40px, 
+      rgba(255,255,255,0.015) 40px, 
+      rgba(255,255,255,0.015) 41px
+    ),
+    linear-gradient(
+      160deg,
+      #9B7346 0%, 
+      #C49A6C 8%, 
+      #A67B50 18%,
+      #8B5E3C 30%,
+      #C4904A 42%,
+      #A67B50 55%,
+      #8B6040 68%,
+      #B8885A 80%,
+      #9B7346 92%,
+      #8B6040 100%
+    );
+}
+
+.desk-wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 35%;
+  background: linear-gradient(180deg, #1a1209 0%, #2d1f0e 50%, #3d2a14 100%);
+  border-bottom: 4px solid #1a0e05;
+}
+
+/* ═══════════════════════════════════════
+   NEWSPAPER STYLES
+═══════════════════════════════════════ */
+.newspaper {
+  cursor: grab;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.newspaper:active {
+  cursor: grabbing;
+}
+
+.newspaper-surface {
+  background-color: #f5f0e8;
+  background-image: 
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 22px,
+      rgba(139,90,43,0.06) 22px,
+      rgba(139,90,43,0.06) 23px
+    );
+  color: #1a1208;
+  font-family: 'Playfair Display', Georgia, serif;
+  box-shadow: 
+    4px 4px 15px rgba(0,0,0,0.45),
+    2px 2px 8px rgba(0,0,0,0.35),
+    inset 0 0 30px rgba(0,0,0,0.04);
+  border: 1px solid rgba(139,90,43,0.3);
+  filter: sepia(15%);
+  overflow: hidden;
+}
+
+.newspaper-surface:hover {
+  box-shadow: 
+    8px 8px 25px rgba(0,0,0,0.55),
+    4px 4px 15px rgba(0,0,0,0.45);
+  filter: sepia(10%);
+}
+
+.newspaper-header {
+  border-bottom: 3px double #1a1208;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.newspaper-title {
+  font-family: 'Playfair Display', serif;
+  font-weight: 900;
+  font-size: 1.5rem;
+  letter-spacing: -0.5px;
+  text-align: center;
+  color: #0f0a04;
+}
+
+.newspaper-columns {
+  columns: 2;
+  column-gap: 12px;
+  column-rule: 1px solid rgba(139,90,43,0.3);
+}
+
+.newspaper-headline {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  color: #0f0a04;
+  margin-bottom: 6px;
+  column-span: all;
+  border-bottom: 1px solid #c8b89a;
+  padding-bottom: 4px;
+}
+
+.newspaper-subheadline {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 0.8rem;
+  color: #4a3520;
+  margin-bottom: 6px;
+  column-span: all;
+}
+
+.newspaper-body {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.65rem;
+  line-height: 1.5;
+  color: #2d2010;
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* ═══════════════════════════════════════
+   TRADING TERMINAL
+═══════════════════════════════════════ */
+.terminal-screen {
+  background-color: #0a0e17;
+  background-image: 
+    linear-gradient(rgba(0,255,136,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,136,0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+.terminal-scanline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,136,0.1), transparent);
+  animation: scanline 8s linear infinite;
+  pointer-events: none;
+}
+
+.profit-text {
+  color: #00ff88;
+  text-shadow: 0 0 8px rgba(0,255,136,0.4);
+}
+
+.loss-text {
+  color: #ff4466;
+  text-shadow: 0 0 8px rgba(255,68,102,0.4);
+}
+
+.terminal-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+
+/* ═══════════════════════════════════════
+   SKILL SCORE DISPLAY
+═══════════════════════════════════════ */
+.skill-ring {
+  filter: drop-shadow(0 0 12px currentColor);
+}
+
+/* ═══════════════════════════════════════
+   CRISIS BADGE
+═══════════════════════════════════════ */
+.crisis-badge-1 { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.crisis-badge-2 { background: linear-gradient(135deg, #84cc16, #65a30d); }
+.crisis-badge-3 { background: linear-gradient(135deg, #eab308, #ca8a04); }
+.crisis-badge-4 { background: linear-gradient(135deg, #f97316, #ea580c); }
+.crisis-badge-5 { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes scanline {
+  0% { top: -2px; }
+  100% { top: 100%; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(0,255,136,0.3); }
+  50% { box-shadow: 0 0 20px rgba(0,255,136,0.6), 0 0 40px rgba(0,255,136,0.2); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes ticker {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+.animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+.animate-slide-right { animation: slideRight 0.4s ease-out forwards; }
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-glow { animation: glow 2s ease-in-out infinite; }
+.animate-ticker { animation: ticker 30s linear infinite; }
+
+/* ═══════════════════════════════════════
+   GLASS MORPHISM
+═══════════════════════════════════════ */
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-dark {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ═══════════════════════════════════════
+   RECHARTS OVERRIDES
+═══════════════════════════════════════ */
+.recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.recharts-default-tooltip {
+  background: #111827 !important;
+  border: 1px solid #1f2937 !important;
+  border-radius: 8px !important;
+}
