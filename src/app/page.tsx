@@ -102,7 +102,7 @@ function ModeCard({
       whileHover={{ scale: 1.02, y: -4 }}
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className="relative text-left p-6 rounded-2xl border border-white/10 
+      className="trading-mode-card relative text-left p-6 rounded-2xl border border-white/10 
                  bg-white/5 backdrop-blur-sm hover:bg-white/8 
                  transition-all group overflow-hidden"
     >
@@ -318,7 +318,7 @@ export default function HomePage() {
   if (!mounted) return null;
 
   return (
-    <main className="min-h-screen bg-[#050810] relative overflow-hidden">
+    <main className="trading-home min-h-screen bg-[#050810] relative overflow-hidden">
       {/* Ambient background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Stars */}

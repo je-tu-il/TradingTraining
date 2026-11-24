@@ -224,24 +224,24 @@ export function findClosestDateIndex(dates: string[], targetDate: string): numbe
  * Find the last trading day on or before a given date in a dates array
  */
 export function findPrevOrEqualDateIndex(dates: string[], targetDate: string): number {
-  if (dates.length === 0) return -1;
-
-  let idx = dates.length - 1;
-  while (idx >= 0 && dates[idx] > targetDate) {
-    idx--;
-  }
-  return idx;
+  return dateBound(dates, targetDate, true) - 1;
 }
 
 /**
  * Find the first trading day on or after a given date in a dates array
  */
 export function findNextOrEqualDateIndex(dates: string[], targetDate: string): number {
-  if (dates.length === 0) return -1;
+  const index = dateBound(dates, targetDate, false);
+  return index < dates.length ? index : -1;
+}
 
-  let idx = 0;
-  while (idx < dates.length && dates[idx] < targetDate) {
-    idx++;
+function dateBound(dates: string[], targetDate: string, afterEqual: boolean): number {
+  let low = 0;
+  let high = dates.length;
+  while (low < high) {
+    const index = Math.floor((low + high) / 2);
+    if (dates[index] < targetDate || (afterEqual && dates[index] === targetDate)) low = index + 1;
+    else high = index;
   }
-  return idx >= dates.length ? dates.length - 1 : idx;
+  return low;
 }

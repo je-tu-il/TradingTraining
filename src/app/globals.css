@@ -317,3 +317,16 @@ body {
   border: 1px solid #1f2937 !important;
   border-radius: 8px !important;
 }
+
+.trading-home { color-scheme: dark; }
+.trading-home h1 { letter-spacing: -.055em; text-wrap: balance; }
+.trading-mode-card { min-width: 0; background: #121b29; border-color: #334354; }
+.trading-mode-card h3 { overflow-wrap: anywhere; }
+.trading-mode-card p, .trading-mode-card li { color: #b4c0cf; }
+.trading-home :where(a, button, input, select):focus-visible { outline: 3px solid #e7c088; outline-offset: 4px; }
+@media (max-width: 540px) {
+  .trading-mode-card { padding: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trading-mode-card, .trading-mode-card * { transition: none; }
+}
