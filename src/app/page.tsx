@@ -4,13 +4,23 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Clock, TrendingUp, Zap, Award, ChevronRight,
-  Globe, BarChart2, Shield, AlertTriangle, Info
+  Clock,
+  TrendingUp,
+  TrendingDown,
+  Award,
+  ChevronRight,
+  Globe,
+  Lock,
+  AlertTriangle,
+  X,
+  History,
+  Play,
 } from 'lucide-react';
 import { useGameStore } from '@/store/gameStore';
 import { getRandomSunday, getWeekDates, formatDateShortFr } from '@/lib/dateUtils';
-import { formatCurrency } from '@/lib/stockUtils';
+import { formatCurrency, formatPercent } from '@/lib/stockUtils';
 import { CRISIS_LEVELS } from '@/data/crisisLevels';
+import type { SessionResult } from '@/types';
 
 // ════════════════════════════════════════
 // Capital Slider
@@ -24,7 +34,11 @@ function CapitalSelector({
   value: number;
   onChange: (v: number) => void;
 }) {
-  const [inputVal, setInputVal] = useState(value.toString());
+  const [inputVal, setInputVal] = useState(value.toLocaleString('fr-FR'));
+
+  useEffect(() => {
+    setInputVal(value.toLocaleString('fr-FR'));
+  }, [value]);
 
   const handlePreset = (v: number) => {
     onChange(v);
@@ -34,7 +48,7 @@ function CapitalSelector({
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\s/g, '').replace(/[^0-9]/g, '');
     setInputVal(raw);
-    const num = parseInt(raw);
+    const num = parseInt(raw, 10);
     if (!isNaN(num) && num >= 1000 && num <= 1_000_000) {
       onChange(num);
     }
@@ -42,36 +56,49 @@ function CapitalSelector({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="flex-1 relative">
-          <input
-            type="text"
-            value={inputVal}
-            onChange={handleInput}
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 
-                       text-white font-mono text-lg text-right pr-10
-                       focus:outline-none focus:border-terminal-green/50 focus:bg-white/8
-                       transition-all"
-            placeholder="10 000"
-          />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-mono">€</span>
-        </div>
+      <div className="relative">
+        <label htmlFor="capital-input" className="sr-only">
+          Capital initial en euros (entre 1 000 € et 1 000 000 €)
+        </label>
+        <input
+          id="capital-input"
+          type="text"
+          inputMode="numeric"
+          value={inputVal}
+          onChange={handleInput}
+          className="w-full bg-[var(--color-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5
+                     text-[var(--color-foreground)] font-mono text-lg sm:text-xl text-right pr-11 tabular-nums
+                     focus:outline-none focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)]
+                     transition-colors duration-200"
+          placeholder="10 000"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted-foreground)] font-mono text-base"
+        >
+          €
+        </span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {CAPITAL_PRESETS.map((preset) => (
-          <button
-            key={preset}
-            onClick={() => handlePreset(preset)}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono transition-all
-              ${value === preset
-                ? 'bg-terminal-green/20 text-terminal-green border border-terminal-green/40'
-                : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 hover:text-white'
-              }`}
-          >
-            {preset >= 1_000_000 ? '1M' : preset >= 1_000 ? `${preset / 1000}k` : preset}€
-          </button>
-        ))}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Montants prédéfinis">
+        {CAPITAL_PRESETS.map((preset) => {
+          const active = value === preset;
+          return (
+            <button
+              key={preset}
+              type="button"
+              aria-pressed={active}
+              onClick={() => handlePreset(preset)}
+              className={`cursor-pointer px-3.5 py-2 rounded-lg text-xs font-mono font-medium tabular-nums transition-all duration-200 border
+                ${active
+                  ? 'bg-emerald-500/15 text-[#00FF88] border-emerald-500/50 shadow-[0_0_12px_rgba(34,197,94,0.18)]'
+                  : 'bg-[var(--color-primary)]/70 text-[var(--color-muted-foreground)] border-[var(--color-border)]/70 hover:bg-[var(--color-secondary)] hover:text-white hover:border-slate-500'
+                }`}
+            >
+              {preset >= 1_000_000 ? '1M' : preset >= 1_000 ? `${preset / 1000}k` : preset} €
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -99,52 +126,63 @@ function ModeCard({
 }) {
   return (
     <motion.button
-      whileHover={{ scale: 1.02, y: -4 }}
-      whileTap={{ scale: 0.98 }}
+      type="button"
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.985 }}
       onClick={onClick}
-      className="trading-mode-card relative text-left p-6 rounded-2xl border border-white/10 
-                 bg-white/5 backdrop-blur-sm hover:bg-white/8 
-                 transition-all group overflow-hidden"
+      className="cursor-pointer relative text-left p-6 sm:p-7 rounded-2xl border border-[var(--color-border)]/80
+                 bg-[var(--color-card)] hover:bg-[#13192E] hover:border-slate-500
+                 transition-all duration-200 group overflow-hidden flex flex-col justify-between min-w-0 shadow-xl"
     >
-      {/* Gradient glow on hover */}
+      {/* Subtle top-edge accent glow on hover */}
       <div
-        className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl`}
-        style={{ background: `radial-gradient(circle at 50% 0%, ${color}15, transparent 70%)` }}
+        aria-hidden="true"
+        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
+        style={{ background: `radial-gradient(circle at 50% 0%, ${color}1A, transparent 70%)` }}
       />
 
       {badge && (
-        <span className="absolute top-4 right-4 text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-400 font-mono">
+        <span className="absolute top-5 right-5 text-xs px-2.5 py-1 rounded-full bg-[var(--color-secondary)] border border-[var(--color-border)] text-slate-300 font-mono tabular-nums">
           {badge}
         </span>
       )}
 
       <div className="relative z-10">
         <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
-          style={{ background: `${color}20`, border: `1px solid ${color}40` }}
+          aria-hidden="true"
+          className="w-12 h-12 rounded-xl flex items-center justify-center mb-5 transition-transform duration-200 group-hover:scale-105"
+          style={{ background: `${color}1A`, border: `1px solid ${color}45` }}
         >
           <div style={{ color }}>{icon}</div>
         </div>
 
-        <h3 className="text-white font-semibold text-xl mb-2 font-serif">{title}</h3>
-        <p className="text-gray-400 text-sm mb-4 leading-relaxed">{description}</p>
+        <h3 className="text-[var(--color-foreground)] font-semibold text-xl mb-2 font-serif tracking-tight">
+          {title}
+        </h3>
+        <p className="text-[var(--color-muted-foreground)] text-sm mb-5 leading-relaxed">
+          {description}
+        </p>
 
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {features.map((f, i) => (
-            <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
-              <ChevronRight size={12} style={{ color }} />
-              {f}
+            <li key={i} className="flex items-center gap-2 text-xs text-slate-300">
+              <ChevronRight size={13} aria-hidden="true" style={{ color }} className="flex-shrink-0" />
+              <span>{f}</span>
             </li>
           ))}
         </ul>
+      </div>
 
-        <div
-          className="mt-5 flex items-center gap-2 text-sm font-medium transition-all"
-          style={{ color }}
-        >
-          <span>Commencer</span>
-          <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
-        </div>
+      <div
+        className="relative z-10 mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-sm font-semibold transition-colors"
+        style={{ color }}
+      >
+        <span>Lancer la session</span>
+        <ChevronRight
+          size={16}
+          aria-hidden="true"
+          className="group-hover:translate-x-1 transition-transform duration-200"
+        />
       </div>
     </motion.button>
   );
@@ -162,12 +200,28 @@ function CrisisModeModal({
   onSelect: (level: number) => void;
   unlockedLevel: number;
 }) {
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose]);
+
   const difficultyColors: Record<number, string> = {
-    1: '#22c55e', 2: '#84cc16', 3: '#eab308', 4: '#f97316', 5: '#ef4444',
+    1: '#22c55e',
+    2: '#84cc16',
+    3: '#eab308',
+    4: '#f97316',
+    5: '#ef4444',
   };
 
   const difficultyLabels: Record<number, string> = {
-    1: 'Facile', 2: 'Modéré', 3: 'Difficile', 4: 'Intense', 5: 'Légendaire',
+    1: 'Facile',
+    2: 'Modéré',
+    3: 'Difficile',
+    4: 'Intense',
+    5: 'Légendaire',
   };
 
   return (
@@ -175,57 +229,72 @@ function CrisisModeModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="crisis-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
 
       <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        className="relative bg-[#0d1117] border border-white/10 rounded-2xl 
-                   w-full max-w-3xl max-h-[80vh] overflow-hidden"
+        initial={{ scale: 0.94, opacity: 0, y: 12 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.94, opacity: 0, y: 12 }}
+        transition={{ duration: 0.2 }}
+        className="relative bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl
+                   w-full max-w-3xl max-h-[85vh] overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="border-b border-white/10 p-6">
-          <div className="flex items-center gap-3 mb-1">
-            <AlertTriangle size={24} className="text-orange-400" />
-            <h2 className="text-white font-serif text-2xl">Mode Crise — 25 Niveaux</h2>
+        <div className="border-b border-[var(--color-border)]/70 p-5 sm:p-6 flex items-start justify-between gap-4 bg-[var(--color-primary)]/60">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <AlertTriangle size={22} className="text-orange-400 flex-shrink-0" aria-hidden="true" />
+              <h2 id="crisis-modal-title" className="text-white font-serif text-xl sm:text-2xl font-bold">
+                Mode Crise — 25 Niveaux
+              </h2>
+            </div>
+            <p className="text-[var(--color-muted-foreground)] text-sm">
+              Affrontez les pires crises financières de l&apos;histoire. Chaque niveau se débloque à la réussite.
+            </p>
           </div>
-          <p className="text-gray-400 text-sm">
-            Affrontez les pires crises financières de l&apos;histoire. Chaque niveau se débloque à la réussite.
-          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer la sélection des crises"
+            className="cursor-pointer w-9 h-9 rounded-lg flex items-center justify-center border border-[var(--color-border)] bg-[var(--color-secondary)] text-slate-300 hover:text-white hover:border-slate-400 transition-colors flex-shrink-0"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
 
         {/* Crisis list */}
-        <div className="overflow-y-auto max-h-[calc(80vh-160px)] p-4">
+        <div className="overflow-y-auto flex-1 p-3 sm:p-4">
           <div className="grid grid-cols-1 gap-2">
             {CRISIS_LEVELS.map((crisis) => {
               const isUnlocked = crisis.id <= unlockedLevel;
               const color = difficultyColors[crisis.difficulty];
 
               return (
-                <motion.button
+                <button
                   key={crisis.id}
-                  whileHover={isUnlocked ? { x: 4 } : {}}
+                  type="button"
                   onClick={() => isUnlocked && onSelect(crisis.id)}
                   disabled={!isUnlocked}
-                  className={`flex items-center gap-4 p-4 rounded-xl text-left transition-all
+                  className={`flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-xl text-left transition-all duration-200 border
                     ${isUnlocked
-                      ? 'hover:bg-white/5 cursor-pointer'
-                      : 'opacity-40 cursor-not-allowed'
+                      ? 'cursor-pointer bg-[var(--color-primary)]/60 border-[var(--color-border)]/50 hover:bg-[var(--color-secondary)]/80 hover:border-slate-500'
+                      : 'opacity-45 cursor-not-allowed bg-transparent border-transparent'
                     }`}
                 >
                   {/* Level number */}
                   <div
-                    className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center 
-                               text-sm font-bold font-mono"
+                    className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold font-mono tabular-nums"
                     style={{
-                      background: isUnlocked ? `${color}20` : '#ffffff10',
-                      border: `1px solid ${isUnlocked ? color + '40' : '#ffffff20'}`,
-                      color: isUnlocked ? color : '#666',
+                      background: isUnlocked ? `${color}1F` : 'rgba(255,255,255,0.06)',
+                      border: `1px solid ${isUnlocked ? color + '55' : 'rgba(255,255,255,0.12)'}`,
+                      color: isUnlocked ? color : '#64748b',
                     }}
                   >
                     {crisis.id}
@@ -234,33 +303,139 @@ function CrisisModeModal({
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-white font-medium text-sm">{crisis.name}</span>
+                      <span className="text-white font-semibold text-sm truncate">{crisis.name}</span>
                       {!isUnlocked && (
-                        <Shield size={12} className="text-gray-600" />
+                        <Lock size={13} className="text-slate-500 flex-shrink-0" aria-label="Verrouillé" />
                       )}
                     </div>
-                    <div className="text-gray-500 text-xs mt-0.5 truncate">
+                    <div className="text-[var(--color-muted-foreground)] text-xs mt-0.5 truncate">
                       {crisis.subtitle} · {formatDateShortFr(crisis.sundayDate)}
                     </div>
                   </div>
 
-                  {/* Difficulty */}
-                  <div className="flex-shrink-0 text-right">
+                  {/* Difficulty + Action */}
+                  <div className="flex items-center gap-2.5 flex-shrink-0">
                     <span
-                      className="text-xs px-2 py-0.5 rounded-full font-mono"
+                      className="text-xs px-2.5 py-1 rounded-full font-mono font-medium"
                       style={{
-                        background: `${color}20`,
+                        background: `${color}1A`,
                         color,
-                        border: `1px solid ${color}40`,
+                        border: `1px solid ${color}45`,
                       }}
                     >
                       {difficultyLabels[crisis.difficulty]}
                     </span>
+                    {isUnlocked && (
+                      <Play size={14} className="text-slate-400 hidden sm:block" aria-hidden="true" />
+                    )}
                   </div>
-                </motion.button>
+                </button>
               );
             })}
           </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ════════════════════════════════════════
+// Session History Modal
+// ════════════════════════════════════════
+function HistoryModal({
+  sessions,
+  onClose,
+}: {
+  sessions: SessionResult[];
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="history-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+
+      <motion.div
+        initial={{ scale: 0.94, opacity: 0, y: 12 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.94, opacity: 0, y: 12 }}
+        transition={{ duration: 0.2 }}
+        className="relative bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl
+                   w-full max-w-xl max-h-[80vh] overflow-hidden shadow-2xl flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="border-b border-[var(--color-border)]/70 p-5 flex items-center justify-between bg-[var(--color-primary)]/60">
+          <div className="flex items-center gap-2.5">
+            <History size={20} className="text-[#00FF88]" aria-hidden="true" />
+            <h2 id="history-modal-title" className="text-white font-serif text-xl font-bold">
+              Historique des sessions
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer l'historique"
+            className="cursor-pointer w-9 h-9 rounded-lg flex items-center justify-center border border-[var(--color-border)] bg-[var(--color-secondary)] text-slate-300 hover:text-white transition-colors"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-4 space-y-2.5">
+          {sessions.length === 0 ? (
+            <p className="text-center text-sm text-[var(--color-muted-foreground)] py-8">
+              Aucune session enregistrée pour le moment.
+            </p>
+          ) : (
+            sessions.slice(0, 20).map((s) => {
+              const isPos = s.gainLossPercent >= 0;
+              return (
+                <div
+                  key={s.id}
+                  className="flex items-center gap-3 p-3.5 rounded-xl bg-[var(--color-primary)]/70 border border-[var(--color-border)]/50"
+                >
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 border ${
+                      isPos
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-[#00FF88]'
+                        : 'bg-red-500/10 border-red-500/30 text-[#FF4466]'
+                    }`}
+                  >
+                    {isPos ? <TrendingUp size={16} aria-hidden="true" /> : <TrendingDown size={16} aria-hidden="true" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-white truncate">
+                      {s.mode === 'crisis' ? `Crise Niveau ${s.crisisLevel}` : 'Voyageur du Temps'}
+                    </p>
+                    <p className="text-xs font-mono text-[var(--color-muted-foreground)]">
+                      {formatDateShortFr(s.date)} · {s.positions.length} position{s.positions.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <div className="text-right flex-shrink-0 font-mono tabular-nums">
+                    <p className={`text-sm font-bold ${isPos ? 'text-[#00FF88]' : 'text-[#FF4466]'}`}>
+                      {formatPercent(s.gainLossPercent)}
+                    </p>
+                    <p className="text-xs text-[var(--color-muted-foreground)]">Score {s.skillScore}/100</p>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </motion.div>
     </motion.div>
@@ -315,173 +490,147 @@ export default function HomePage() {
     router.push('/desk');
   };
 
-  if (!mounted) return null;
-
   return (
-    <main className="trading-home min-h-screen bg-[#050810] relative overflow-hidden">
-      {/* Ambient background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Stars */}
-        {Array.from({ length: 60 }).map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full bg-white"
-            style={{
-              width: Math.random() < 0.3 ? 2 : 1,
-              height: Math.random() < 0.3 ? 2 : 1,
-              top: `${Math.random() * 60}%`,
-              left: `${Math.random() * 100}%`,
-              opacity: 0.1 + Math.random() * 0.4,
-              animation: `pulse ${2 + Math.random() * 4}s ease-in-out infinite`,
-              animationDelay: `${Math.random() * 4}s`,
-            }}
-          />
-        ))}
-        {/* Gradient orbs */}
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-900/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-blue-900/20 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-900/10 rounded-full blur-3xl" />
+    <main className="min-h-screen bg-[var(--color-background)] relative overflow-hidden">
+      {/* Ambient OLED grid + glow background */}
+      <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div
+          className="absolute inset-0 opacity-60"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(34,197,94,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.035) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+        <div className="absolute -top-24 left-1/4 w-96 h-96 bg-emerald-600/12 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] bg-slate-800/20 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen">
         {/* ── Top bar ── */}
-        <div className="flex items-center justify-between px-8 py-6">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-terminal-green animate-pulse" />
-            <span className="text-terminal-green font-mono text-xs tracking-widest uppercase">
+        <header className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 border-b border-white/5 bg-[var(--color-background)]/70 backdrop-blur-md">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#00FF88] animate-pulse" aria-hidden="true" />
+            <span className="text-[#00FF88] font-mono text-xs tracking-widest uppercase font-semibold">
               Système Actif
             </span>
           </div>
 
-          {gamesPlayed > 0 && (
+          {mounted && gamesPlayed > 0 && (
             <button
-              onClick={() => setShowHistory(!showHistory)}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-300 text-sm transition-colors"
+              type="button"
+              onClick={() => setShowHistory(true)}
+              className="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--color-card)] border border-[var(--color-border)]/70 text-slate-300 hover:text-white hover:border-slate-500 text-xs sm:text-sm font-mono tabular-nums transition-colors"
             >
-              <Award size={16} />
-              <span>{gamesPlayed} session{gamesPlayed > 1 ? 's' : ''} · Score moy. {avgScore}/100</span>
+              <Award size={15} className="text-amber-400" aria-hidden="true" />
+              <span>
+                {gamesPlayed} session{gamesPlayed > 1 ? 's' : ''} · Moy. {avgScore}/100
+              </span>
             </button>
           )}
-        </div>
+        </header>
 
         {/* ── Hero ── */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="flex-1 flex flex-col items-center justify-center px-8 py-12"
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+          className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-10 sm:py-14"
         >
           {/* Title */}
-          <div className="text-center mb-12">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-              className="inline-flex items-center gap-3 mb-6 px-4 py-2 rounded-full
-                         bg-white/5 border border-white/10 text-sm text-gray-400"
+          <div className="text-center mb-10 sm:mb-12 max-w-3xl">
+            <div
+              className="inline-flex items-center gap-2.5 mb-6 px-4 py-2 rounded-full
+                         bg-[var(--color-card)] border border-[var(--color-border)]/70 text-xs sm:text-sm text-slate-300 shadow-sm"
             >
-              <Clock size={16} className="text-terminal-green" />
+              <Clock size={15} className="text-[#00FF88]" aria-hidden="true" />
               <span>Simulateur de Trading Historique</span>
-            </motion.div>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.7 }}
-              className="font-serif text-5xl md:text-7xl text-white font-bold leading-tight mb-4"
-            >
+            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl text-white font-bold leading-[1.08] tracking-tight mb-4">
               TIME TRAVEL
               <br />
-              <span
-                className="bg-gradient-to-r from-terminal-green via-emerald-400 to-cyan-400 
-                           bg-clip-text text-transparent"
-              >
+              <span className="bg-gradient-to-r from-[#00FF88] via-emerald-400 to-cyan-400 bg-clip-text text-transparent">
                 INVESTING
               </span>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-              className="text-gray-400 text-xl max-w-xl mx-auto leading-relaxed"
-            >
+            <p className="text-[var(--color-muted-foreground)] text-base sm:text-xl max-w-xl mx-auto leading-relaxed">
               Voyagez dans le temps. Lisez la presse du dimanche.
-              <br />
-              Investissez. Découvrez vos résultats.
-            </motion.p>
+              <br className="hidden sm:block" /> Investissez et comparez votre performance.
+            </p>
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="text-gray-600 text-sm mt-3 font-mono"
-            >
+            <p className="text-slate-400 text-xs sm:text-sm mt-3 font-mono">
               Êtes-vous meilleur que Warren Buffett ?
-            </motion.p>
+            </p>
           </div>
 
           {/* Main content grid */}
-          <div className="w-full max-w-5xl space-y-8">
+          <div className="w-full max-w-5xl space-y-6 sm:space-y-8">
             {/* Capital selector */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-              className="bg-white/3 border border-white/8 rounded-2xl p-6"
+            <section
+              aria-labelledby="capital-heading"
+              className="bg-[var(--color-card)] border border-[var(--color-border)]/80 rounded-2xl p-5 sm:p-6 shadow-xl"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-white font-medium">Capital Initial</h2>
-                  <p className="text-gray-500 text-sm">Votre mise de départ pour cette session</p>
+                  <h2 id="capital-heading" className="text-white font-semibold text-base sm:text-lg">
+                    Capital Initial
+                  </h2>
+                  <p className="text-[var(--color-muted-foreground)] text-sm">
+                    Votre mise de départ pour cette session
+                  </p>
                 </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold font-mono text-terminal-green">
-                    {formatCurrency(initialCapital)}
+                <div className="sm:text-right">
+                  <div className="text-2xl sm:text-3xl font-bold font-mono text-[#00FF88] tabular-nums">
+                    {formatCurrency(mounted ? initialCapital : 10000)}
                   </div>
                 </div>
               </div>
 
               <CapitalSelector value={initialCapital} onChange={setInitialCapital} />
 
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-5 pt-4 border-t border-white/5 flex items-center gap-3">
                 <button
+                  type="button"
+                  role="switch"
+                  aria-checked={carryForward}
+                  aria-label="Reporter le capital généré à la session suivante"
                   onClick={() => setCarryForward(!carryForward)}
-                  className={`w-10 h-5 rounded-full transition-all relative flex-shrink-0
-                    ${carryForward ? 'bg-terminal-green' : 'bg-white/10'}`}
+                  className={`cursor-pointer w-11 h-6 rounded-full transition-colors relative flex-shrink-0 border
+                    ${carryForward
+                      ? 'bg-emerald-500 border-emerald-400'
+                      : 'bg-[var(--color-secondary)] border-[var(--color-border)]'
+                    }`}
                 >
                   <span
-                    className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all
-                      ${carryForward ? 'left-5' : 'left-0.5'}`}
+                    className={`block w-4 h-4 rounded-full bg-white shadow transition-transform duration-200
+                      ${carryForward ? 'translate-x-5' : 'translate-x-1'}`}
                   />
                 </button>
-                <span className="text-gray-400 text-sm">
+                <span className="text-slate-300 text-sm">
                   Reporter le capital généré à la session suivante
                   {carryForward && (
-                    <span className="ml-2 text-terminal-green text-xs">· Activé</span>
+                    <span className="ml-2 text-[#00FF88] text-xs font-mono">· Activé</span>
                   )}
                 </span>
               </div>
-            </motion.div>
+            </section>
 
             {/* Mode cards */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              className="grid grid-cols-2 gap-4"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <ModeCard
                 icon={<Globe size={22} />}
                 title="Voyageur du Temps"
                 description="Une semaine aléatoire entre 2010 et 2024. Lisez la presse du dimanche et construisez votre portefeuille."
                 features={[
-                  'Semaine aléatoire dans 14 ans d\'histoire',
+                  "Semaine aléatoire dans 14 ans d'histoire",
                   'Presse du dimanche contextuelle',
                   'Mode chaîne : gardez votre capital',
                   '100 actifs disponibles',
                 ]}
-                color="#00ff88"
+                color="#00FF88"
                 onClick={handleAdventure}
               />
 
@@ -495,48 +644,47 @@ export default function HomePage() {
                   'Contexte ultra-détaillé',
                   'Classement et score de maîtrise',
                 ]}
-                color="#f97316"
+                color="#F97316"
                 onClick={() => setShowCrisisModal(true)}
-                badge={`${crisisLevelsUnlocked}/25 débloqués`}
+                badge={`${mounted ? crisisLevelsUnlocked : 1}/25 débloqués`}
               />
-            </motion.div>
+            </div>
 
             {/* Stats bar (if played before) */}
-            {gamesPlayed > 0 && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.9 }}
-                className="grid grid-cols-4 gap-4"
-              >
+            {mounted && gamesPlayed > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 {[
                   { label: 'Sessions', value: gamesPlayed },
                   { label: 'Score Moyen', value: `${avgScore}/100` },
                   { label: 'Niveaux Crise', value: `${crisisLevelsUnlocked}/25` },
                   {
                     label: 'Meilleur Résultat',
-                    value: sessionHistory.length > 0
-                      ? `${sessionHistory.reduce((best, s) => s.gainLossPercent > best ? s.gainLossPercent : best, -Infinity).toFixed(1)}%`
-                      : '—',
+                    value:
+                      sessionHistory.length > 0
+                        ? `${sessionHistory.reduce(
+                            (best, s) => (s.gainLossPercent > best ? s.gainLossPercent : best),
+                            -Infinity
+                          ).toFixed(1)}%`
+                        : '—',
                   },
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="bg-white/3 border border-white/8 rounded-xl p-4 text-center"
+                    className="bg-[var(--color-card)] border border-[var(--color-border)]/70 rounded-xl p-4 text-center"
                   >
-                    <div className="text-white font-bold text-xl font-mono">{stat.value}</div>
-                    <div className="text-gray-500 text-xs mt-1">{stat.label}</div>
+                    <div className="text-white font-bold text-xl font-mono tabular-nums">{stat.value}</div>
+                    <div className="text-[var(--color-muted-foreground)] text-xs mt-1">{stat.label}</div>
                   </div>
                 ))}
-              </motion.div>
+              </div>
             )}
           </div>
         </motion.div>
 
         {/* Footer */}
-        <div className="text-center pb-6 text-gray-700 text-xs font-mono">
+        <footer className="text-center pb-6 px-4 text-slate-400 text-xs font-mono">
           Données historiques simulées · Usage éducatif uniquement
-        </div>
+        </footer>
       </div>
 
       {/* Crisis Modal */}
@@ -546,6 +694,16 @@ export default function HomePage() {
             onClose={() => setShowCrisisModal(false)}
             onSelect={handleCrisisSelect}
             unlockedLevel={crisisLevelsUnlocked}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Session History Modal */}
+      <AnimatePresence>
+        {showHistory && (
+          <HistoryModal
+            sessions={sessionHistory}
+            onClose={() => setShowHistory(false)}
           />
         )}
       </AnimatePresence>

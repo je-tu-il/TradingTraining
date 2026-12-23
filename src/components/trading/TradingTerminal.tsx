@@ -4,20 +4,32 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import {
-  Search, X, Plus, Minus, TrendingUp, TrendingDown,
-  ChevronRight, Clock, DollarSign, BarChart2, Zap, Star
+  Search,
+  X,
+  Plus,
+  Minus,
+  TrendingUp,
+  TrendingDown,
+  Clock,
+  DollarSign,
+  BarChart2,
+  Zap,
+  Briefcase,
+  AlertTriangle,
 } from 'lucide-react';
 import { useGameStore } from '@/store/gameStore';
 import { ASSETS, ASSETS_BY_SYMBOL } from '@/data/assets';
 import { useStockData } from '@/hooks/useStockData';
 import {
-  formatCurrency, formatPercent, gainLossClass,
-  maxShares, calculateSkillScore, calculatePortfolioValue
+  formatCurrency,
+  maxShares,
+  calculateSkillScore,
+  calculatePortfolioValue,
 } from '@/lib/stockUtils';
-import { formatDateShortFr, formatDateMini } from '@/lib/dateUtils';
-import { WEEKLY_BENCHMARKS } from '@/data/benchmarks';
-import { getSkillRank } from '@/data/benchmarks';
+import { formatDateShortFr } from '@/lib/dateUtils';
+import { WEEKLY_BENCHMARKS, getSkillRank } from '@/data/benchmarks';
 import AssetChart from '@/components/charts/AssetChart';
+import AssetBadgeIcon from '@/components/trading/AssetBadgeIcon';
 import type { Asset, OHLCVPoint, SessionResult } from '@/types';
 
 // ════════════════════════════════════════
@@ -27,7 +39,16 @@ interface TradingTerminalProps {
   onClose: () => void;
 }
 
-type CategoryFilter = 'Tout' | 'us_stock' | 'eu_stock' | 'crypto' | 'index' | 'commodity' | 'asian_stock';
+type CategoryFilter =
+  | 'Tout'
+  | 'us_stock'
+  | 'eu_stock'
+  | 'crypto'
+  | 'index'
+  | 'commodity'
+  | 'asian_stock';
+
+type MobileTab = 'markets' | 'order' | 'portfolio';
 
 const CATEGORY_LABELS: Record<CategoryFilter, string> = {
   Tout: 'Tout',
@@ -49,47 +70,38 @@ function TimeTravelOverlay({ targetDate }: { targetDate: string }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-[200] bg-black flex flex-col items-center justify-center"
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[200] bg-[#020617]/95 backdrop-blur-md flex flex-col items-center justify-center p-6"
     >
-      {/* Spinning clock effect */}
       <motion.div
         animate={{ rotate: 360 }}
-        transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-        className="w-24 h-24 rounded-full border-4 border-terminal-green/40 border-t-terminal-green mb-8"
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+        className="w-20 h-20 rounded-full border-4 border-emerald-500/30 border-t-[#00FF88] mb-8"
       />
 
       <div className="text-center">
-        <motion.h2
-          animate={{ opacity: [0.5, 1, 0.5] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="text-terminal-green font-mono text-2xl mb-4"
-        >
+        <h2 className="text-[#00FF88] font-mono text-xl sm:text-2xl font-bold tracking-wider mb-4">
           VOYAGE DANS LE TEMPS...
-        </motion.h2>
+        </h2>
 
-        {/* Years ticking */}
         <div className="h-12 overflow-hidden">
           {years.map((year, i) => (
             <motion.div
-              key={year}
-              initial={{ opacity: 0, y: 20 }}
+              key={`${year}-${i}`}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.3 }}
-              className="font-mono text-3xl font-bold text-white text-center"
+              transition={{ delay: i * 0.15 }}
+              className="font-mono text-3xl font-bold text-white text-center tabular-nums"
             >
               {year}
             </motion.div>
           ))}
         </div>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-          className="text-gray-500 text-sm mt-4 font-mono"
-        >
+        <p className="text-[var(--color-muted-foreground)] text-sm mt-4 font-mono">
           Avance rapide → {formatDateShortFr(targetDate)}
-        </motion.p>
+        </p>
       </div>
     </motion.div>
   );
@@ -110,30 +122,35 @@ function AssetRow({
   onClick: () => void;
 }) {
   return (
-    <motion.button
-      whileHover={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
+    <button
+      type="button"
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors
-        ${isSelected ? 'bg-terminal-green/10 border-l-2 border-terminal-green' : 'border-l-2 border-transparent'}
+      aria-pressed={isSelected}
+      className={`cursor-pointer w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 border-b border-white/5
+        ${
+          isSelected
+            ? 'bg-emerald-500/15 border-l-2 border-l-[#00FF88]'
+            : 'border-l-2 border-l-transparent hover:bg-slate-800/60'
+        }
       `}
     >
-      <span className="text-xl flex-shrink-0 w-7 text-center">{asset.emoji}</span>
+      <AssetBadgeIcon asset={asset} size="sm" />
       <div className="flex-1 min-w-0">
-        <p className={`text-sm font-mono font-medium truncate ${isSelected ? 'text-terminal-green' : 'text-white'}`}>
+        <p className={`text-sm font-mono font-semibold truncate ${isSelected ? 'text-[#00FF88]' : 'text-white'}`}>
           {asset.symbol}
         </p>
-        <p className="text-xs text-gray-500 truncate">{asset.nameFr}</p>
+        <p className="text-xs text-[var(--color-muted-foreground)] truncate font-sans">{asset.nameFr}</p>
       </div>
       <div className="text-right flex-shrink-0">
         {buyPrice != null ? (
-          <p className="text-xs font-mono text-gray-300">
+          <p className="text-xs font-mono text-slate-300 tabular-nums">
             {buyPrice < 1 ? buyPrice.toFixed(4) : buyPrice.toFixed(2)} {asset.currency}
           </p>
         ) : (
-          <div className="w-12 h-3 bg-white/10 rounded animate-pulse" />
+          <span className="text-[11px] font-mono text-slate-500 uppercase">{asset.currency}</span>
         )}
       </div>
-    </motion.button>
+    </button>
   );
 }
 
@@ -145,33 +162,44 @@ function PositionRow({
   shares,
   buyPrice,
   totalCost,
+  type,
   onRemove,
 }: {
   symbol: string;
   shares: number;
   buyPrice: number;
   totalCost: number;
+  type?: 'long' | 'short';
   onRemove: () => void;
 }) {
   const asset = ASSETS_BY_SYMBOL[symbol];
 
   return (
-    <div className="flex items-center gap-2 py-2 px-3 rounded-lg bg-white/3 border border-white/5">
-      <span className="text-lg">{asset?.emoji ?? '📊'}</span>
+    <div className="flex items-center gap-2.5 py-2.5 px-3 rounded-xl bg-[var(--color-primary)]/80 border border-[var(--color-border)]/60">
+      <AssetBadgeIcon asset={asset} size="sm" />
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-mono text-white font-medium">{symbol}</p>
-        <p className="text-xs text-gray-500">
+        <div className="flex items-center gap-1.5">
+          <p className="text-xs font-mono text-white font-semibold truncate">{symbol}</p>
+          {type === 'short' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-[#FF4466] border border-red-500/30 font-mono">
+              SHORT
+            </span>
+          )}
+        </div>
+        <p className="text-[11px] text-[var(--color-muted-foreground)] font-mono tabular-nums">
           {shares} × {buyPrice < 1 ? buyPrice.toFixed(4) : buyPrice.toFixed(2)} {asset?.currency ?? ''}
         </p>
       </div>
-      <div className="text-right">
-        <p className="text-xs font-mono text-gray-300">{formatCurrency(totalCost)}</p>
+      <div className="text-right flex-shrink-0">
+        <p className="text-xs font-mono text-white font-semibold tabular-nums">{formatCurrency(totalCost)}</p>
       </div>
       <button
+        type="button"
         onClick={onRemove}
-        className="ml-1 p-1 rounded text-gray-600 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+        aria-label={`Retirer ${symbol} du portefeuille`}
+        className="cursor-pointer ml-1 w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-[#FF4466] hover:bg-red-500/15 transition-colors"
       >
-        <X size={12} />
+        <X size={13} aria-hidden="true" />
       </button>
     </div>
   );
@@ -203,22 +231,29 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
   const [sharesInput, setSharesInput] = useState(0);
   const [isTimeTraveling, setIsTimeTraveling] = useState(false);
   const [orderType, setOrderType] = useState<'long' | 'short'>('long');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('markets');
 
-  // Currently selected asset
+  // Escape key to close terminal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isTimeTraveling) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, isTimeTraveling]);
+
   const selectedAsset = storeSelectedAsset ? ASSETS_BY_SYMBOL[storeSelectedAsset] : null;
-
-  // Stock data for selected asset
   const { data: assetData, isLoading: assetLoading, getPrice } = useStockData(storeSelectedAsset);
 
-  // Current price (Monday open or closest)
   const currentPrice = storeSelectedAsset
-    ? (getPrice(tradingOpenDate, 'open') ?? getPrice(tradingOpenDate, 'close') ?? 0)
+    ? getPrice(tradingOpenDate, 'open') ?? getPrice(tradingOpenDate, 'close') ?? 0
     : 0;
 
   const totalCost = sharesInput * currentPrice;
   const maxSharesPossible = maxShares(availableCapital, currentPrice);
 
-  // Reset shares when changing asset
   useEffect(() => {
     setSharesInput(0);
   }, [storeSelectedAsset]);
@@ -235,6 +270,11 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
   });
 
   // ── Actions ──
+  const handleSelectAsset = (symbol: string) => {
+    setSelectedAsset(symbol);
+    setMobileTab('order');
+  };
+
   const handleBuy = useCallback(() => {
     if (!storeSelectedAsset || sharesInput <= 0 || currentPrice <= 0) return;
     if (totalCost > availableCapital + 0.01) return;
@@ -246,11 +286,8 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
     if (Object.keys(portfolio).length === 0) return;
 
     setIsTimeTraveling(true);
-
-    // Transition temporelle fluide et rapide (600ms au lieu de 2500ms)
     await new Promise((r) => setTimeout(r, 600));
 
-    // Fetch Friday close prices for all positions
     const sellPrices: Record<string, number> = {};
     await Promise.all(
       Object.keys(portfolio).map(async (symbol) => {
@@ -258,19 +295,16 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
           const res = await fetch(`/data/stocks/${encodeURIComponent(symbol)}.json`);
           if (!res.ok) return;
           const data: OHLCVPoint[] = await res.json();
-          // Find Friday close
           const dates = data.map((d) => d.d);
           let idx = dates.length - 1;
           while (idx >= 0 && dates[idx] > tradingCloseDate) idx--;
           if (idx >= 0) sellPrices[symbol] = data[idx].c;
         } catch {
-          // Use buy price as fallback
           sellPrices[symbol] = portfolio[symbol].buyPrice;
         }
       })
     );
 
-    // Calculate results
     const { totalValue, totalCost: totalInvested, totalGainLoss, totalGainLossPercent, positions } =
       calculatePortfolioValue(portfolio, sellPrices);
 
@@ -314,97 +348,172 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
     finalizeSession(result);
     router.push('/results');
   }, [
-    portfolio, tradingCloseDate, tradingOpenDate, availableCapital, initialCapital,
-    currentSundayDate, mode, crisisLevel, finalizeSession, router,
+    portfolio,
+    tradingCloseDate,
+    tradingOpenDate,
+    availableCapital,
+    initialCapital,
+    currentSundayDate,
+    mode,
+    crisisLevel,
+    finalizeSession,
+    router,
   ]);
 
   const investedCapital = initialCapital - availableCapital;
   const investedPct = initialCapital > 0 ? (investedCapital / initialCapital) * 100 : 0;
   const positionCount = Object.keys(portfolio).length;
 
-  // Chart data (last 6 months)
   const chartEndDate = tradingOpenDate;
   const chartData = assetData
-    ? assetData.filter((d: OHLCVPoint) => d.d <= chartEndDate).slice(-130) // ~6 months
+    ? assetData.filter((d: OHLCVPoint) => d.d <= chartEndDate).slice(-130)
     : [];
 
   return (
     <>
-      {/* Time Travel Overlay */}
       <AnimatePresence>
         {isTimeTraveling && <TimeTravelOverlay targetDate={tradingCloseDate} />}
       </AnimatePresence>
 
-      {/* Main Terminal */}
-      <div className="fixed inset-0 z-[100] terminal-screen flex flex-col text-terminal-text">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Terminal Financier"
+        className="fixed inset-0 z-[100] terminal-screen flex flex-col text-[var(--color-foreground)]"
+      >
         {/* Scanline */}
-        <div className="terminal-scanline" />
+        <div aria-hidden="true" className="terminal-scanline" />
 
         {/* ── TOP BAR ── */}
-        <div className="flex-shrink-0 flex items-center gap-4 px-4 py-3 border-b border-terminal-border bg-black/60">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-terminal-green animate-pulse" />
-            <span className="text-terminal-green font-mono text-sm font-bold tracking-wider">
-              TERMINAL FINANCIER
-            </span>
+        <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--color-border)]/70 bg-[var(--color-primary)]/90 backdrop-blur-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[#00FF88] animate-pulse" />
+              <span className="text-[#00FF88] font-mono text-xs sm:text-sm font-bold tracking-wider">
+                TERMINAL FINANCIER
+              </span>
+            </div>
+            <div className="hidden sm:flex items-center gap-2 text-[var(--color-muted-foreground)] text-xs font-mono">
+              <Clock size={13} aria-hidden="true" />
+              <span>
+                Semaine du {formatDateShortFr(tradingOpenDate)} au {formatDateShortFr(tradingCloseDate)}
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-gray-500 text-xs font-mono">
-            <Clock size={12} />
-            <span>SESSION : Semaine du {formatDateShortFr(tradingOpenDate)} au {formatDateShortFr(tradingCloseDate)}</span>
+
+          <div className="flex items-center gap-3 ml-auto">
+            <div className="hidden md:flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-[var(--color-card)] border border-[var(--color-border)]/60 tabular-nums">
+              <span className="text-[var(--color-muted-foreground)]">Dispo:</span>
+              <span className="text-[#00FF88] font-bold">{formatCurrency(availableCapital)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer le terminal"
+              className="cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]
+                         text-slate-300 hover:text-white hover:border-slate-400 text-xs font-mono font-medium transition-colors"
+            >
+              <X size={14} aria-hidden="true" />
+              <span>FERMER</span>
+            </button>
           </div>
-          <div className="ml-auto" />
-          <button
-            onClick={onClose}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-white/10 
-                       text-gray-500 hover:text-white hover:border-white/30 text-xs font-mono transition-all"
-          >
-            <X size={12} />
-            FERMER
-          </button>
+        </header>
+
+        {/* ── MOBILE/TABLET TABS (< lg) ── */}
+        <div
+          role="tablist"
+          aria-label="Panneaux du terminal"
+          className="lg:hidden flex-shrink-0 grid grid-cols-3 border-b border-[var(--color-border)]/70 bg-[var(--color-primary)]"
+        >
+          {[
+            { id: 'markets' as MobileTab, label: `Marchés (${filteredAssets.length})` },
+            { id: 'order' as MobileTab, label: selectedAsset ? selectedAsset.symbol : 'Ordre' },
+            { id: 'portfolio' as MobileTab, label: `Portefeuille (${positionCount})` },
+          ].map((tab) => {
+            const active = mobileTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobileTab(tab.id)}
+                className={`cursor-pointer py-3 px-2 text-xs font-mono font-semibold border-b-2 transition-colors truncate ${
+                  active
+                    ? 'border-[#00FF88] text-[#00FF88] bg-emerald-500/5'
+                    : 'border-transparent text-[var(--color-muted-foreground)] hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* ── 3-PANEL LAYOUT ── */}
-        <div className="flex-1 flex overflow-hidden">
-
+        <div className="flex-1 flex overflow-hidden min-h-0">
           {/* ═══ LEFT PANEL — Asset List ═══ */}
-          <div className="w-64 flex-shrink-0 border-r border-terminal-border flex flex-col bg-black/30">
+          <aside
+            aria-label="Liste des actifs"
+            className={`${
+              mobileTab === 'markets' ? 'flex' : 'hidden'
+            } lg:flex w-full lg:w-72 flex-shrink-0 border-r border-[var(--color-border)]/70 flex-col bg-[var(--color-card)]/80 min-h-0`}
+          >
             {/* Search */}
-            <div className="p-3 border-b border-terminal-border">
+            <div className="p-3 border-b border-[var(--color-border)]/60">
               <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                <Search
+                  size={14}
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+                />
+                <label htmlFor="asset-search" className="sr-only">
+                  Rechercher un actif par symbole ou nom
+                </label>
                 <input
+                  id="asset-search"
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher un actif..."
-                  className="w-full bg-white/5 border border-white/10 rounded-md pl-8 pr-3 py-2 
-                             text-xs text-white placeholder-gray-600 font-mono
-                             focus:outline-none focus:border-terminal-green/40"
+                  className="w-full bg-[var(--color-primary)] border border-[var(--color-border)] rounded-lg pl-9 pr-3 py-2
+                             text-xs text-white placeholder-slate-400 font-mono
+                             focus:outline-none focus:border-[#00FF88]"
                 />
               </div>
             </div>
 
             {/* Category tabs */}
-            <div className="flex flex-wrap gap-1 p-2 border-b border-terminal-border">
-              {(Object.keys(CATEGORY_LABELS) as CategoryFilter[]).map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setCategory(cat)}
-                  className={`px-2 py-0.5 rounded text-xs font-mono transition-all
-                    ${category === cat
-                      ? 'bg-terminal-green/20 text-terminal-green border border-terminal-green/30'
-                      : 'text-gray-500 hover:text-gray-300 border border-transparent'
-                    }`}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
+            <div
+              role="group"
+              aria-label="Filtrer par catégorie d'actif"
+              className="flex flex-wrap gap-1.5 p-2.5 border-b border-[var(--color-border)]/60"
+            >
+              {(Object.keys(CATEGORY_LABELS) as CategoryFilter[]).map((cat) => {
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCategory(cat)}
+                    className={`cursor-pointer px-2.5 py-1 rounded-md text-xs font-mono transition-colors border
+                      ${
+                        active
+                          ? 'bg-emerald-500/15 text-[#00FF88] border-emerald-500/45 font-semibold'
+                          : 'text-[var(--color-muted-foreground)] hover:text-white border-transparent hover:bg-slate-800/70'
+                      }`}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Asset list */}
             <div className="flex-1 overflow-y-auto">
               {filteredAssets.length === 0 ? (
-                <div className="p-4 text-center text-gray-600 text-xs font-mono">
+                <div className="p-6 text-center text-[var(--color-muted-foreground)] text-xs font-mono">
                   Aucun actif trouvé
                 </div>
               ) : (
@@ -412,235 +521,286 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
                   <AssetRow
                     key={asset.symbol}
                     asset={asset}
-                    buyPrice={null} // Prices loaded on-demand
+                    buyPrice={null}
                     isSelected={storeSelectedAsset === asset.symbol}
-                    onClick={() => setSelectedAsset(asset.symbol)}
+                    onClick={() => handleSelectAsset(asset.symbol)}
                   />
                 ))
               )}
             </div>
-          </div>
+          </aside>
 
           {/* ═══ CENTER PANEL — Asset Detail ═══ */}
-          <div className="flex-1 flex flex-col overflow-hidden">
+          <section
+            aria-label="Détail de l'actif et passage d'ordre"
+            className={`${
+              mobileTab === 'order' ? 'flex' : 'hidden'
+            } lg:flex flex-1 flex-col overflow-y-auto min-w-0`}
+          >
             {selectedAsset ? (
-              <>
+              <div className="flex flex-col flex-1 justify-between">
                 {/* Asset header */}
-                <div className="flex-shrink-0 p-4 border-b border-terminal-border bg-black/20">
-                  <div className="flex items-start gap-3">
-                    <span className="text-4xl">{selectedAsset.emoji}</span>
-                    <div className="flex-1">
-                      <div className="flex items-baseline gap-3">
+                <div className="p-4 sm:p-5 border-b border-[var(--color-border)]/60 bg-[var(--color-primary)]/50">
+                  <div className="flex items-start gap-3.5">
+                    <AssetBadgeIcon asset={selectedAsset} size="lg" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-2.5">
                         <h2 className="text-white font-mono font-bold text-xl">{selectedAsset.symbol}</h2>
-                        <span className="text-gray-500 text-sm">{selectedAsset.nameFr}</span>
+                        <span className="text-slate-300 text-sm font-sans">{selectedAsset.nameFr}</span>
                       </div>
-                      <div className="flex items-center gap-4 mt-1">
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5">
                         {assetLoading ? (
-                          <div className="h-7 w-24 bg-white/10 rounded animate-pulse" />
+                          <div className="h-7 w-28 bg-slate-800 rounded animate-pulse" />
                         ) : (
-                          <span className="text-terminal-green font-mono font-bold text-2xl">
+                          <span className="text-[#00FF88] font-mono font-bold text-2xl tabular-nums">
                             {currentPrice > 0
                               ? `${currentPrice < 1 ? currentPrice.toFixed(4) : currentPrice.toFixed(2)} ${selectedAsset.currency}`
-                              : 'N/D'
-                            }
+                              : 'N/D'}
                           </span>
                         )}
-                        <span className="text-xs px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-400 font-mono">
+                        <span className="text-xs px-2.5 py-0.5 rounded-md bg-[var(--color-secondary)] border border-[var(--color-border)] text-slate-300 font-mono">
                           {selectedAsset.category.replace('_', ' ')}
                         </span>
-                        <span className="text-xs text-gray-600">{selectedAsset.country}</span>
+                        <span className="text-xs text-[var(--color-muted-foreground)] font-sans">
+                          {selectedAsset.country}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Description */}
-                  <p className="text-gray-500 text-xs mt-2 leading-relaxed">
+                  <p className="text-[var(--color-muted-foreground)] text-xs sm:text-sm mt-3 leading-relaxed font-sans">
                     {selectedAsset.description}
                   </p>
                 </div>
 
                 {/* Chart */}
-                <div className="flex-shrink-0 px-4 pt-3 pb-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-gray-500 text-xs font-mono uppercase tracking-wider">
+                <div className="px-4 sm:px-5 pt-4 pb-3 flex-1 flex flex-col justify-center">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <span className="text-[var(--color-muted-foreground)] text-xs font-mono uppercase tracking-wider">
                       Historique — 6 derniers mois
                     </span>
-                    <span className="text-gray-600 text-xs font-mono">
+                    <span className="text-slate-400 text-xs font-mono">
                       Prix au {formatDateShortFr(tradingOpenDate)}
                     </span>
                   </div>
                   {assetLoading ? (
-                    <div className="h-40 w-full bg-white/3 rounded-lg animate-pulse" />
+                    <div className="h-44 w-full bg-[var(--color-primary)]/70 rounded-xl animate-pulse" />
                   ) : chartData.length > 0 ? (
-                    <AssetChart data={chartData} symbol={selectedAsset.symbol} height={160} />
+                    <AssetChart data={chartData} symbol={selectedAsset.symbol} height={175} />
                   ) : (
-                    <div className="h-40 flex items-center justify-center text-gray-600 text-xs font-mono bg-white/3 rounded-lg">
+                    <div className="h-44 flex items-center justify-center text-[var(--color-muted-foreground)] text-xs font-mono bg-[var(--color-primary)]/70 rounded-xl border border-[var(--color-border)]/50">
                       Données non disponibles · Lancez scripts/fetch_data.py
                     </div>
                   )}
                 </div>
 
                 {/* Order form */}
-                <div className="flex-shrink-0 p-4 border-t border-terminal-border bg-black/20">
-                  <div className="space-y-3">
+                <div className="p-4 sm:p-5 border-t border-[var(--color-border)]/60 bg-[var(--color-card)]/90">
+                  <div className="space-y-3.5 max-w-2xl">
                     {/* Long vs Short Toggle */}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Sens de l'ordre">
                       <button
                         type="button"
+                        aria-pressed={orderType === 'long'}
                         onClick={() => setOrderType('long')}
-                        className={`py-1.5 px-3 rounded text-xs font-mono font-bold transition-all border ${
+                        className={`cursor-pointer py-2.5 px-3 rounded-lg text-xs font-mono font-bold transition-all border flex items-center justify-center gap-2 ${
                           orderType === 'long'
-                            ? 'bg-terminal-green/20 text-terminal-green border-terminal-green/60 shadow-[0_0_10px_rgba(0,255,136,0.2)]'
-                            : 'bg-white/5 text-gray-500 border-white/10 hover:text-white'
+                            ? 'bg-emerald-500/20 text-[#00FF88] border-emerald-500/60 shadow-[0_0_12px_rgba(0,255,136,0.18)]'
+                            : 'bg-[var(--color-primary)] text-[var(--color-muted-foreground)] border-[var(--color-border)]/70 hover:text-white'
                         }`}
                       >
-                        📈 Acheter (Long)
+                        <TrendingUp size={15} aria-hidden="true" />
+                        <span>Acheter (Long)</span>
                       </button>
                       <button
                         type="button"
+                        aria-pressed={orderType === 'short'}
                         onClick={() => setOrderType('short')}
-                        className={`py-1.5 px-3 rounded text-xs font-mono font-bold transition-all border ${
+                        className={`cursor-pointer py-2.5 px-3 rounded-lg text-xs font-mono font-bold transition-all border flex items-center justify-center gap-2 ${
                           orderType === 'short'
-                            ? 'bg-red-500/20 text-red-400 border-red-500/60 shadow-[0_0_10px_rgba(239,68,68,0.2)]'
-                            : 'bg-white/5 text-gray-500 border-white/10 hover:text-white'
+                            ? 'bg-red-500/20 text-[#FF4466] border-red-500/60 shadow-[0_0_12px_rgba(255,68,102,0.18)]'
+                            : 'bg-[var(--color-primary)] text-[var(--color-muted-foreground)] border-[var(--color-border)]/70 hover:text-white'
                         }`}
                       >
-                        📉 Shorter (Baisse)
+                        <TrendingDown size={15} aria-hidden="true" />
+                        <span>Shorter (Baisse)</span>
                       </button>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-400 text-xs font-mono uppercase tracking-wider">
+                      <label
+                        htmlFor="shares-input"
+                        className="text-slate-300 text-xs font-mono uppercase tracking-wider"
+                      >
                         Nombre d&apos;actions
-                      </span>
+                      </label>
                       <button
+                        type="button"
                         onClick={() => setSharesInput(maxSharesPossible)}
-                        className="text-xs text-terminal-green/70 hover:text-terminal-green font-mono transition-colors"
+                        className="cursor-pointer text-xs text-[#00FF88] hover:underline font-mono tabular-nums"
                       >
                         Max ({maxSharesPossible})
                       </button>
                     </div>
 
                     {/* Shares input */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <button
+                        type="button"
+                        aria-label="Diminuer le nombre d'actions"
                         onClick={() => setSharesInput((s) => Math.max(0, s - 1))}
-                        className="w-8 h-8 rounded flex items-center justify-center bg-white/5 
-                                   border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                        className="cursor-pointer w-10 h-10 rounded-lg flex items-center justify-center bg-[var(--color-primary)]
+                                   border border-[var(--color-border)] text-slate-300 hover:text-white hover:border-slate-400 transition-colors"
                       >
-                        <Minus size={14} />
+                        <Minus size={15} aria-hidden="true" />
                       </button>
                       <input
+                        id="shares-input"
                         type="number"
                         min={0}
                         max={maxSharesPossible}
                         value={sharesInput}
                         onChange={(e) => {
-                          const v = parseInt(e.target.value) || 0;
+                          const v = parseInt(e.target.value, 10) || 0;
                           setSharesInput(Math.min(maxSharesPossible, Math.max(0, v)));
                         }}
-                        className="flex-1 bg-white/5 border border-white/10 rounded-md px-3 py-2 
-                                   text-white font-mono text-center text-sm
-                                   focus:outline-none focus:border-terminal-green/40"
+                        className="flex-1 h-10 bg-[var(--color-primary)] border border-[var(--color-border)] rounded-lg px-3
+                                   text-white font-mono text-center text-sm tabular-nums
+                                   focus:outline-none focus:border-[#00FF88]"
                       />
                       <button
+                        type="button"
+                        aria-label="Augmenter le nombre d'actions"
                         onClick={() => setSharesInput((s) => Math.min(maxSharesPossible, s + 1))}
-                        className="w-8 h-8 rounded flex items-center justify-center bg-white/5 
-                                   border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                        className="cursor-pointer w-10 h-10 rounded-lg flex items-center justify-center bg-[var(--color-primary)]
+                                   border border-[var(--color-border)] text-slate-300 hover:text-white hover:border-slate-400 transition-colors"
                       >
-                        <Plus size={14} />
+                        <Plus size={15} aria-hidden="true" />
                       </button>
                     </div>
 
                     {/* Cost display */}
-                    <div className="flex items-center justify-between bg-white/3 rounded-lg p-3">
-                      <span className="text-gray-500 text-xs font-mono">Coût total</span>
-                      <span className={`font-mono font-bold ${totalCost > availableCapital ? 'text-red-400' : 'text-white'}`}>
+                    <div className="flex items-center justify-between bg-[var(--color-primary)] border border-[var(--color-border)]/50 rounded-xl p-3">
+                      <span className="text-[var(--color-muted-foreground)] text-xs font-mono">Coût total</span>
+                      <span
+                        className={`font-mono font-bold tabular-nums ${
+                          totalCost > availableCapital ? 'text-[#FF4466]' : 'text-white'
+                        }`}
+                      >
                         {formatCurrency(totalCost)}
                       </span>
                     </div>
 
                     {totalCost > availableCapital && (
-                      <p className="text-red-400/80 text-xs font-mono">
-                        ⚠ Capital insuffisant ({formatCurrency(availableCapital)} disponible)
+                      <p className="flex items-center gap-1.5 text-[#FF4466] text-xs font-mono" role="alert">
+                        <AlertTriangle size={14} aria-hidden="true" />
+                        <span>Capital insuffisant ({formatCurrency(availableCapital)} disponible)</span>
                       </p>
                     )}
 
-                    {/* Buy button */}
+                    {/* Submit button */}
                     <motion.button
+                      type="button"
                       whileHover={sharesInput > 0 && totalCost <= availableCapital ? { scale: 1.01 } : {}}
-                      whileTap={sharesInput > 0 && totalCost <= availableCapital ? { scale: 0.98 } : {}}
+                      whileTap={sharesInput > 0 && totalCost <= availableCapital ? { scale: 0.99 } : {}}
                       onClick={handleBuy}
                       disabled={sharesInput <= 0 || totalCost > availableCapital || currentPrice <= 0}
-                      className={`w-full py-3 rounded-lg font-mono font-bold text-sm uppercase tracking-wider transition-all
-                        ${sharesInput > 0 && totalCost <= availableCapital && currentPrice > 0
-                          ? 'bg-terminal-green/20 border border-terminal-green/40 text-terminal-green hover:bg-terminal-green/30'
-                          : 'bg-white/5 border border-white/10 text-gray-600 cursor-not-allowed'
+                      className={`w-full py-3.5 rounded-xl font-mono font-bold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2
+                        ${
+                          sharesInput > 0 && totalCost <= availableCapital && currentPrice > 0
+                            ? orderType === 'short'
+                              ? 'cursor-pointer bg-red-500/20 border border-red-500/50 text-[#FF4466] hover:bg-red-500/30'
+                              : 'cursor-pointer bg-[#00FF88] text-slate-950 hover:bg-[#00CC6A] shadow-[0_0_20px_rgba(0,255,136,0.2)]'
+                            : 'bg-[var(--color-primary)] border border-[var(--color-border)]/50 text-slate-500 cursor-not-allowed'
                         }`}
                     >
-                      {orderType === 'short' ? '📉 Exécuter Vente à Découvert (Short)' : '+ Ajouter au portefeuille (Long)'}
+                      {orderType === 'short' ? (
+                        <>
+                          <TrendingDown size={15} aria-hidden="true" />
+                          <span>Exécuter Vente à Découvert (Short)</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={15} aria-hidden="true" />
+                          <span>Ajouter au portefeuille (Long)</span>
+                        </>
+                      )}
                     </motion.button>
                   </div>
                 </div>
-              </>
+              </div>
             ) : (
-              // Empty state
               <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                <BarChart2 size={48} className="text-gray-700 mb-4" />
-                <h3 className="text-gray-400 font-mono mb-2">Sélectionnez un actif</h3>
-                <p className="text-gray-600 text-sm">
-                  Choisissez parmi {ASSETS.length} actifs dans la liste à gauche
+                <div className="w-16 h-16 rounded-2xl bg-[var(--color-card)] border border-[var(--color-border)]/70 flex items-center justify-center mb-4">
+                  <BarChart2 size={32} className="text-slate-400" aria-hidden="true" />
+                </div>
+                <h3 className="text-white font-mono font-semibold text-base mb-2">Sélectionnez un actif</h3>
+                <p className="text-[var(--color-muted-foreground)] text-sm font-sans max-w-xs">
+                  Choisissez parmi {ASSETS.length} actifs dans l&apos;onglet Marchés pour consulter le graphique et passer un ordre.
                 </p>
               </div>
             )}
-          </div>
+          </section>
 
           {/* ═══ RIGHT PANEL — Portfolio ═══ */}
-          <div className="w-72 flex-shrink-0 border-l border-terminal-border flex flex-col bg-black/30">
+          <aside
+            aria-label="Mon portefeuille"
+            className={`${
+              mobileTab === 'portfolio' ? 'flex' : 'hidden'
+            } lg:flex w-full lg:w-80 flex-shrink-0 border-l border-[var(--color-border)]/70 flex-col bg-[var(--color-card)]/80 min-h-0`}
+          >
             {/* Header */}
-            <div className="p-4 border-b border-terminal-border">
+            <div className="p-4 border-b border-[var(--color-border)]/60 flex items-center justify-between">
               <h3 className="text-white font-mono font-bold text-sm uppercase tracking-wider flex items-center gap-2">
-                <Star size={14} className="text-terminal-green" />
-                Mon Portefeuille
+                <Briefcase size={15} className="text-[#00FF88]" aria-hidden="true" />
+                <span>Mon Portefeuille</span>
               </h3>
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--color-primary)] border border-[var(--color-border)]/60 text-slate-300 tabular-nums">
+                {positionCount}
+              </span>
             </div>
 
             {/* Capital summary */}
-            <div className="p-4 border-b border-terminal-border space-y-2">
+            <div className="p-4 border-b border-[var(--color-border)]/60 space-y-2 tabular-nums">
               <div className="flex items-center justify-between">
-                <span className="text-gray-500 text-xs font-mono">Capital initial</span>
-                <span className="text-gray-400 text-xs font-mono">{formatCurrency(initialCapital)}</span>
+                <span className="text-[var(--color-muted-foreground)] text-xs font-mono">Capital initial</span>
+                <span className="text-slate-300 text-xs font-mono">{formatCurrency(initialCapital)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-500 text-xs font-mono">Investi</span>
+                <span className="text-[var(--color-muted-foreground)] text-xs font-mono">Investi</span>
                 <span className="text-white text-xs font-mono">{formatCurrency(investedCapital)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-500 text-xs font-mono">Disponible</span>
-                <span className="text-terminal-green text-xs font-mono font-bold">{formatCurrency(availableCapital)}</span>
+                <span className="text-[var(--color-muted-foreground)] text-xs font-mono">Disponible</span>
+                <span className="text-[#00FF88] text-xs font-mono font-bold">
+                  {formatCurrency(availableCapital)}
+                </span>
               </div>
 
-              {/* Progress bar */}
-              <div>
-                <div className="h-1.5 bg-white/10 rounded-full overflow-hidden mt-2">
+              <div className="pt-1">
+                <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
                   <motion.div
-                    className="h-full bg-terminal-green/70 rounded-full"
+                    className="h-full bg-[#00FF88] rounded-full"
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(100, investedPct)}%` }}
-                    transition={{ duration: 0.5 }}
+                    transition={{ duration: 0.4 }}
                   />
                 </div>
-                <p className="text-gray-600 text-xs font-mono mt-0.5">{investedPct.toFixed(1)}% alloué</p>
+                <p className="text-[var(--color-muted-foreground)] text-[11px] font-mono mt-1">
+                  {investedPct.toFixed(1)}% alloué
+                </p>
               </div>
             </div>
 
             {/* Positions list */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {positionCount === 0 ? (
-                <div className="text-center py-8">
-                  <DollarSign size={24} className="text-gray-700 mx-auto mb-2" />
-                  <p className="text-gray-600 text-xs font-mono">Aucune position</p>
-                  <p className="text-gray-700 text-xs mt-1">Sélectionnez un actif et achetez</p>
+                <div className="text-center py-10 px-4">
+                  <DollarSign size={26} className="text-slate-500 mx-auto mb-2" aria-hidden="true" />
+                  <p className="text-slate-300 text-xs font-mono">Aucune position</p>
+                  <p className="text-[var(--color-muted-foreground)] text-xs mt-1 font-sans">
+                    Sélectionnez un actif et passez un ordre
+                  </p>
                 </div>
               ) : (
                 Object.entries(portfolio).map(([symbol, pos]) => (
@@ -650,6 +810,7 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
                     shares={pos.shares}
                     buyPrice={pos.buyPrice}
                     totalCost={pos.totalCost}
+                    type={pos.type}
                     onRemove={() => removePosition(symbol)}
                   />
                 ))
@@ -657,35 +818,36 @@ export default function TradingTerminal({ onClose }: TradingTerminalProps) {
             </div>
 
             {/* Validate button */}
-            <div className="p-4 border-t border-terminal-border">
+            <div className="p-4 border-t border-[var(--color-border)]/60 bg-[var(--color-primary)]/50">
               {positionCount > 0 ? (
-                <div className="space-y-2">
-                  <div className="text-xs text-gray-600 font-mono text-center">
-                    Avancer d&apos;une semaine : {formatDateShortFr(tradingOpenDate)} → {formatDateShortFr(tradingCloseDate)}
+                <div className="space-y-2.5">
+                  <div className="text-[11px] text-[var(--color-muted-foreground)] font-mono text-center">
+                    {formatDateShortFr(tradingOpenDate)} → {formatDateShortFr(tradingCloseDate)}
                   </div>
                   <motion.button
+                    type="button"
                     whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={handleValider}
-                    className="w-full py-3.5 rounded-xl font-mono font-bold text-sm uppercase tracking-wider
-                               bg-gradient-to-r from-amber-500 to-orange-500 text-black
-                               hover:from-amber-400 hover:to-orange-400 transition-all
+                    className="cursor-pointer w-full py-3.5 rounded-xl font-mono font-bold text-xs sm:text-sm uppercase tracking-wider
+                               bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950
+                               hover:from-amber-300 hover:to-orange-400 transition-all
                                shadow-[0_0_20px_rgba(245,158,11,0.25)]"
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <Zap size={16} />
-                      AVANCER DANS LE TEMPS
+                      <Zap size={16} aria-hidden="true" />
+                      <span>AVANCER DANS LE TEMPS</span>
                     </div>
                   </motion.button>
                 </div>
               ) : (
-                <div className="w-full py-3.5 rounded-xl font-mono font-bold text-sm uppercase tracking-wider
-                               bg-white/5 border border-white/10 text-gray-600 text-center cursor-not-allowed">
-                  Ajoutez des actifs
+                <div className="w-full py-3.5 rounded-xl font-mono font-semibold text-xs uppercase tracking-wider
+                               bg-[var(--color-primary)] border border-[var(--color-border)]/50 text-slate-500 text-center cursor-not-allowed">
+                  Ajoutez des actifs pour continuer
                 </div>
               )}
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </>

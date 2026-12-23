@@ -2,10 +2,16 @@
 
 import React from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+  Legend,
 } from 'recharts';
 import { formatCurrency } from '@/lib/stockUtils';
-import { formatDateMini } from '@/lib/dateUtils';
 
 interface PortfolioChartProps {
   portfolioTimeline: Array<{ date: string; value: number; gainLossPercent: number }>;
@@ -18,8 +24,8 @@ export default function PortfolioChart({
 }: PortfolioChartProps) {
   if (!portfolioTimeline || portfolioTimeline.length === 0) {
     return (
-      <div className="h-48 w-full bg-white/3 rounded-lg flex items-center justify-center">
-        <span className="text-gray-600 font-mono text-xs">Aucune donnée</span>
+      <div className="h-52 w-full bg-[var(--color-primary)]/70 border border-[var(--color-border)]/50 rounded-xl flex items-center justify-center">
+        <span className="text-[var(--color-muted-foreground)] font-mono text-xs">Aucune donnée</span>
       </div>
     );
   }
@@ -27,9 +33,8 @@ export default function PortfolioChart({
   const isPositive =
     portfolioTimeline[portfolioTimeline.length - 1].gainLossPercent >= 0;
 
-  const portColor = isPositive ? '#00ff88' : '#ff4466';
+  const portColor = isPositive ? '#00FF88' : '#FF4466';
 
-  // Merge timelines by date
   const mergedData = portfolioTimeline.map((pt, i) => ({
     date: pt.date,
     portfolio: pt.value,
@@ -45,17 +50,22 @@ export default function PortfolioChart({
     });
 
   return (
-    <div className="w-full h-56">
+    <div
+      role="img"
+      aria-label="Graphique comparant l'évolution du portefeuille à l'indice S&P 500"
+      className="w-full h-56"
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={mergedData} margin={{ top: 4, right: 4, left: -15, bottom: 0 }}>
+        <LineChart data={mergedData} margin={{ top: 6, right: 8, left: -10, bottom: 0 }}>
+          <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="date"
             tickFormatter={(val: string) => {
               const d = new Date(val + 'T00:00:00');
               return `${d.getDate()}/${d.getMonth() + 1}`;
             }}
-            stroke="#333"
-            tick={{ fill: '#666', fontSize: 10 }}
+            stroke="#334155"
+            tick={{ fill: '#94A3B8', fontSize: 11 }}
             axisLine={false}
             tickLine={false}
           />
@@ -63,20 +73,22 @@ export default function PortfolioChart({
             tickFormatter={(val: number) =>
               val >= 1000 ? `${(val / 1000).toFixed(0)}k€` : `${val}€`
             }
-            stroke="#333"
-            tick={{ fill: '#666', fontSize: 10 }}
+            stroke="#334155"
+            tick={{ fill: '#94A3B8', fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            width={50}
+            width={54}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'rgba(10,15,25,0.95)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '11px',
+              backgroundColor: '#0E1223',
+              border: '1px solid #334155',
+              borderRadius: '10px',
+              fontFamily: 'var(--font-fira-code), monospace',
+              fontSize: '12px',
+              color: '#F8FAFC',
             }}
+            labelStyle={{ color: '#94A3B8', marginBottom: '3px' }}
             labelFormatter={labelFormatter}
             formatter={(value: number, name: string) => [
               formatCurrency(value),
@@ -87,13 +99,17 @@ export default function PortfolioChart({
             formatter={(value) =>
               value === 'portfolio' ? 'Mon Portefeuille' : 'S&P 500 (référence)'
             }
-            wrapperStyle={{ fontSize: '11px', fontFamily: 'monospace', color: '#888' }}
+            wrapperStyle={{
+              fontSize: '11px',
+              fontFamily: 'var(--font-fira-code), monospace',
+              color: '#94A3B8',
+            }}
           />
           <Line
             type="monotone"
             dataKey="portfolio"
             stroke={portColor}
-            strokeWidth={2}
+            strokeWidth={2.5}
             dot={{ r: 4, fill: portColor, strokeWidth: 0 }}
             activeDot={{ r: 6 }}
             isAnimationActive={false}
@@ -102,8 +118,8 @@ export default function PortfolioChart({
             type="monotone"
             dataKey="sp500"
             stroke="#3B82F6"
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
+            strokeWidth={2}
+            strokeDasharray="5 5"
             dot={false}
             isAnimationActive={false}
           />
